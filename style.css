@@ -3821,3 +3821,604 @@ body.env-gameboy .tamagotchi-room {
 }
 
 
+
+/* ==========================================================================
+   🐉 鱗モチーフ試作レイヤー (visual/scale-motif)
+   - 繰り返す固有モチーフ = 竜の鱗。背景・HUD・枠・ボタン・EXP・タブに同じ形を繰り返す
+   - 骨格: 細いHUD → 大きなドラゴン → ラッキー家事 → 別格の家事きろく → 下部タブ
+   - 脇役ボタン10個は隠し、タブ＋「その他」シートへ集約（既存モーダルを開くだけ）
+   - 仕組み(JS)には触れていない。このブロックと index.html の追加要素を消せば元に戻る
+   ========================================================================== */
+
+:root {
+    --kj-scale: #e0a83e;
+    --kj-scale-deep: #8a5a14;
+    --kj-surface: #1d1a2b;
+    --kj-surface-2: #262138;
+    --kj-text: #f6f0e4;
+    --kj-text-sub: #b9b2c9;
+    --kj-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+    --kj-radius-card: 16px;
+    --kj-radius-btn: 12px;
+    /* 鱗パターン（青海波ふうの重なり）。色は属性テーマで差し替わる */
+    --kj-scale-line: color-mix(in srgb, var(--kj-scale) 34%, transparent);
+    --kj-scale-pattern:
+        radial-gradient(circle at 50% 108%, transparent 62%, var(--kj-scale-line) 63%, transparent 70%),
+        radial-gradient(circle at 50% 108%, transparent 62%, var(--kj-scale-line) 63%, transparent 70%);
+    --kj-scale-pattern-size: 36px 18px;
+    --kj-scale-pattern-pos: 0 0, 18px 9px;
+}
+/* 属性テーマが鱗の色を決める（既存 body.theme-* をそのまま使う） */
+body.theme-fire  { --kj-scale: #ff6b4a; --kj-scale-deep: #8f2d16; }
+body.theme-water { --kj-scale: #38bdf8; --kj-scale-deep: #155e83; }
+body.theme-wind  { --kj-scale: #34d399; --kj-scale-deep: #14664a; }
+body.theme-earth { --kj-scale: #e8a33d; --kj-scale-deep: #7c4a10; }
+body.theme-light { --kj-scale: #ffd94d; --kj-scale-deep: #8a6d10; }
+body.theme-dark  { --kj-scale: #b18cff; --kj-scale-deep: #4c2a8f; }
+
+body {
+    font-family: 'Noto Sans JP', 'Outfit', sans-serif;
+    background-color: #14111f;
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    color: var(--kj-text);
+    padding: 12px 16px;
+}
+#main-screen { padding-bottom: 108px; }
+.app-wrapper { padding: 0; }
+
+/* 旧・脇役UIは骨格から外す（機能はタブ／シート／主ボタンに集約済み） */
+.artifact-indicator,
+.btn-force-refresh,
+.room-side-col,
+.room-status-badge,
+#main-screen .footer { display: none !important; }
+
+/* ---------- 細いHUD ---------- */
+.scale-hud {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    background-color: var(--kj-surface);
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 55%, transparent);
+    border-radius: var(--kj-radius-card);
+    box-shadow: var(--kj-shadow);
+}
+.scale-hud-medallion {
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 75%, #fff 10%);
+    /* 鱗そのものの形（下がすぼまる雫型） */
+    border-radius: 58% 58% 52% 52% / 74% 74% 32% 32%;
+    background:
+        var(--kj-scale-pattern),
+        linear-gradient(160deg, color-mix(in srgb, var(--kj-scale) 88%, #fff 12%), var(--kj-scale-deep));
+    background-size: var(--kj-scale-pattern-size), cover;
+    background-position: var(--kj-scale-pattern-pos), center;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,.55);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: var(--kj-shadow);
+    padding: 0;
+}
+.scale-hud-medallion:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
+.scale-hud-lv-label { font-size: 9px; font-weight: 800; letter-spacing: 1px; line-height: 1; }
+.scale-hud-lv { font-size: 20px; font-weight: 900; line-height: 1.05; font-family: 'Outfit', sans-serif; }
+.scale-hud-main { flex: 1; min-width: 0; }
+.scale-hud-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+.scale-hud-name {
+    font-size: 16px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.scale-hud-exp-text { font-size: 12px; color: var(--kj-text-sub); font-family: 'Outfit', monospace; white-space: nowrap; }
+.scale-exp-track {
+    position: relative;
+    height: 14px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 45%, transparent);
+    overflow: hidden;
+}
+.scale-exp-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    /* EXPが鱗1枚ずつ増える見た目（区切り線） */
+    background:
+        repeating-linear-gradient(90deg, transparent 0 16px, rgba(0,0,0,.4) 16px 18px),
+        linear-gradient(90deg, var(--kj-scale-deep), var(--kj-scale));
+    transition: width .6s ease;
+}
+.scale-hud-artifact { font-size: 14px; font-weight: 700; color: var(--kj-text-sub); white-space: nowrap; }
+
+/* ---------- 部屋＝ドラゴンの舞台 ---------- */
+.tamagotchi-room {
+    min-height: 500px;
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 60%, transparent);
+    border-radius: 24px;
+    box-shadow: inset 0 0 35px rgba(0,0,0,.7), var(--kj-shadow);
+}
+/* 枠の上辺に鱗の重なり */
+.tamagotchi-room::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 14px;
+    z-index: 60;
+    pointer-events: none;
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    opacity: .9;
+}
+.room-decor-top { padding: 16px 16px 0; }
+.room-window { width: 48px; height: 48px; margin-top: 8px; border-radius: var(--kj-radius-btn); }
+.room-lamp { margin-top: 4px; }
+.lamp-shade img { width: 36px; height: 36px; }
+.room-stage { min-height: 330px; padding: 8px 16px; }
+
+/* ドラゴンを主役に（約1.7倍） */
+.pet-sprite-wrapper { width: 240px; height: 240px; top: 62%; }
+.companion-avatar-img {
+    width: min(58vw, 228px) !important;
+    height: min(58vw, 228px) !important;
+    filter: drop-shadow(0 10px 18px rgba(0,0,0,.65)) drop-shadow(0 0 22px color-mix(in srgb, var(--kj-scale) 35%, transparent)) !important;
+}
+.speech-bubble-pet {
+    top: 38%;
+    font-size: 12px;
+    border-radius: var(--kj-radius-card);
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 70%, #000 10%);
+    padding: 6px 12px;
+}
+.room-rug {
+    width: 264px;
+    height: 78px;
+    top: 76%;
+    border-radius: 50%;
+    background-color: rgba(0,0,0,.35);
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 40%, transparent);
+}
+.furniture-item { width: 46px; height: 46px; opacity: .92; }
+
+/* 最近やったこと（引き出しは細く） */
+.room-bottom-drawer { padding: 0 12px 12px; }
+.chore-log-details {
+    background: rgba(20, 17, 31, .88);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 40%, transparent);
+    border-radius: var(--kj-radius-card);
+}
+.chore-log-summary { padding: 12px 16px; font-size: 14px; }
+
+/* ---------- ラッキー家事バナー ---------- */
+#lucky-chore-widget { margin-top: 12px; }
+.lucky-chore-badge {
+    background-color: var(--kj-surface);
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 65%, transparent);
+    border-left: 6px solid var(--kj-scale);
+    border-radius: var(--kj-radius-card);
+    color: var(--kj-text);
+    font-size: 14px;
+    font-weight: 800;
+    text-align: left;
+    padding: 12px 16px;
+    box-shadow: var(--kj-shadow);
+}
+
+/* ---------- 別格の主ボタン ---------- */
+.scale-cta {
+    position: relative;
+    width: 100%;
+    margin-top: 12px;
+    padding: 16px;
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 80%, #fff 15%);
+    border-radius: var(--kj-radius-card);
+    background:
+        var(--kj-scale-pattern),
+        linear-gradient(160deg, color-mix(in srgb, var(--kj-scale) 92%, #fff 8%), var(--kj-scale-deep));
+    background-size: var(--kj-scale-pattern-size), cover;
+    background-position: var(--kj-scale-pattern-pos), center;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,.55);
+    cursor: pointer;
+    box-shadow: 0 5px 0 var(--kj-scale-deep), 0 10px 20px rgba(0,0,0,.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    overflow: hidden;
+}
+.scale-cta:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--kj-scale-deep); }
+.scale-cta-main { font-size: 20px; font-weight: 900; letter-spacing: 1px; }
+.scale-cta-sub { font-size: 12px; font-weight: 700; opacity: .92; }
+
+/* ---------- 下部タブ ---------- */
+.scale-tabbar {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 0;
+    width: min(600px, 100%);
+    z-index: 900;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    background-color: var(--kj-surface);
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    border-top: 2px solid color-mix(in srgb, var(--kj-scale) 65%, transparent);
+    box-shadow: 0 -6px 18px rgba(0,0,0,.5);
+}
+.scale-tab {
+    background: none;
+    border: none;
+    color: var(--kj-text-sub);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 0;
+    cursor: pointer;
+    border-radius: var(--kj-radius-btn);
+}
+.scale-tab-icon { font-size: 20px; line-height: 1.1; }
+.scale-tab.is-active { color: var(--kj-text); }
+.scale-tab.is-active .scale-tab-icon {
+    filter: drop-shadow(0 0 8px color-mix(in srgb, var(--kj-scale) 80%, transparent));
+}
+.scale-tab-center-disc {
+    width: 52px;
+    height: 52px;
+    margin-top: -26px;
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 80%, #fff 15%);
+    border-radius: 58% 58% 52% 52% / 74% 74% 32% 32%;
+    background:
+        var(--kj-scale-pattern),
+        linear-gradient(160deg, color-mix(in srgb, var(--kj-scale) 92%, #fff 8%), var(--kj-scale-deep));
+    background-size: var(--kj-scale-pattern-size), cover;
+    background-position: var(--kj-scale-pattern-pos), center;
+    color: #fff;
+    font-size: 26px;
+    font-weight: 900;
+    line-height: 48px;
+    text-align: center;
+    text-shadow: 0 1px 3px rgba(0,0,0,.55);
+    box-shadow: 0 4px 0 var(--kj-scale-deep), 0 8px 16px rgba(0,0,0,.5);
+}
+.scale-tab-center:active .scale-tab-center-disc { transform: translateY(3px); box-shadow: 0 1px 0 var(--kj-scale-deep); }
+
+/* ---------- その他シート ---------- */
+.scale-sheet {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    width: min(568px, calc(100% - 32px));
+    z-index: 950;
+    background-color: var(--kj-surface-2);
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 60%, transparent);
+    border-radius: var(--kj-radius-card);
+    box-shadow: 0 14px 32px rgba(0,0,0,.6);
+    padding: 16px;
+}
+.scale-sheet-title { font-size: 14px; font-weight: 800; margin-bottom: 12px; color: var(--kj-text); }
+.scale-sheet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.scale-sheet-btn {
+    position: relative;
+    background: rgba(20, 17, 31, .85);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 35%, transparent);
+    border-radius: var(--kj-radius-btn);
+    color: var(--kj-text);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px 4px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(0,0,0,.45);
+}
+.scale-sheet-btn:active { transform: translateY(3px); box-shadow: 0 0 0 rgba(0,0,0,.45); }
+.scale-sheet-badge {
+    position: absolute;
+    top: -6px; right: -6px;
+    width: 18px; height: 18px;
+    border-radius: 999px;
+    background: #ff4b4b;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 18px;
+    text-align: center;
+    border: 2px solid #fff;
+}
+
+/* ---------- 家事記録モーダル ---------- */
+.spell-content {
+    background-color: var(--kj-surface);
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 60%, transparent);
+    border-radius: 24px;
+    color: var(--kj-text);
+    padding: 16px;
+}
+.scale-chore-title {
+    font-size: 20px;
+    font-weight: 900;
+    white-space: nowrap;
+    color: var(--kj-text);
+}
+.scale-close-btn {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 55%, transparent);
+    background: rgba(20, 17, 31, .85);
+    color: var(--kj-text);
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(0,0,0,.45);
+}
+.scale-close-btn:active { transform: translateY(3px); box-shadow: none; }
+.spell-desc { text-align: left; color: var(--kj-text-sub); font-size: 12px; }
+
+/* モード切替: 選ばれている方だけ鱗色 */
+.chore-mode-toggle-bar {
+    background: rgba(0,0,0,.45);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 40%, transparent);
+    border-radius: var(--kj-radius-card);
+    padding: 4px;
+    gap: 4px;
+}
+.chore-mode-btn {
+    font-size: 14px;
+    font-weight: 800;
+    padding: 12px 4px;
+    border-radius: var(--kj-radius-btn);
+    color: var(--kj-text-sub);
+    background: transparent;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+#mode-btn-instant.chore-mode-btn.active,
+#mode-btn-batch.chore-mode-btn.active {
+    background:
+        var(--kj-scale-pattern),
+        linear-gradient(160deg, color-mix(in srgb, var(--kj-scale) 92%, #fff 8%), var(--kj-scale-deep));
+    background-size: var(--kj-scale-pattern-size), cover;
+    background-position: var(--kj-scale-pattern-pos), center;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,.55);
+    border-color: color-mix(in srgb, var(--kj-scale) 80%, #fff 15%);
+    box-shadow: 0 3px 0 var(--kj-scale-deep);
+}
+
+/* セクションと家事カード: 鱗の上辺＋文字は白、属性色は小さな印だけ */
+.quick-add-section,
+.set-pack-section,
+.fuzzy-effort-section {
+    background: rgba(20, 17, 31, .72) !important;
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 38%, transparent) !important;
+    border-radius: var(--kj-radius-card) !important;
+    padding: 12px !important;
+    margin-bottom: 12px !important;
+    box-shadow: none !important;
+}
+.group-label { font-size: 16px !important; font-weight: 800; color: var(--kj-text) !important; }
+.special-section-sub { font-size: 12px; color: var(--kj-text-sub); }
+.set-pack-grid, .fuzzy-effort-grid { gap: 8px; }
+.set-pack-card, .fuzzy-effort-btn {
+    position: relative;
+    background: var(--kj-surface-2) !important;
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 45%, transparent) !important;
+    border-radius: var(--kj-radius-card) !important;
+    padding: 12px !important;
+    color: var(--kj-text) !important;
+    box-shadow: 0 3px 0 rgba(0,0,0,.45) !important;
+    overflow: hidden;
+}
+.set-pack-card::before, .fuzzy-effort-btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 10px;
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    pointer-events: none;
+}
+.set-pack-card:active, .fuzzy-effort-btn:active { transform: translateY(3px); box-shadow: 0 0 0 rgba(0,0,0,.45) !important; }
+.set-pack-top { flex-wrap: nowrap; gap: 8px; }
+.set-pack-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--kj-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.set-pack-badges { flex-shrink: 0; }
+.set-pack-exp-badge {
+    background: linear-gradient(160deg, var(--kj-scale), var(--kj-scale-deep));
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 80%, #fff 15%);
+    border-radius: 999px;
+    font-size: 12px;
+    padding: 2px 8px;
+    white-space: nowrap;
+}
+.set-pack-desc {
+    font-size: 12px;
+    color: var(--kj-text-sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 4px;
+}
+.set-pack-attrs { font-size: 12px; color: var(--kj-text-sub); margin-top: 4px; }
+
+/* 個別家事ボタン: 文字は全部白、属性は左の小さな鱗ドットだけ */
+.quick-add-btn {
+    color: var(--kj-text) !important;
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 35%, transparent) !important;
+    border-radius: var(--kj-radius-btn) !important;
+    background: rgba(20, 17, 31, .85) !important;
+    font-size: 14px;
+    box-shadow: 0 3px 0 rgba(0,0,0,.45);
+}
+.quick-add-btn:active { transform: translateY(3px); box-shadow: none; }
+.quick-add-btn.attr-fire  { border-left: 6px solid #ff4b4b !important; }
+.quick-add-btn.attr-water { border-left: 6px solid #3b82f6 !important; }
+.quick-add-btn.attr-wind  { border-left: 6px solid #00c853 !important; }
+.quick-add-btn.attr-earth { border-left: 6px solid #c98a3d !important; }
+.quick-add-btn.done { opacity: .55; }
+.quick-add-btn.batch-selected {
+    outline: 2px solid var(--kj-scale);
+    outline-offset: -2px;
+    background: color-mix(in srgb, var(--kj-scale) 22%, #14111f) !important;
+}
+
+/* --- 既存レトロ調の !important 上書きへの対抗＋環境テーマ連動 --- */
+body.env-volcano { --kj-scale: #ff6b4a; --kj-scale-deep: #8f2d16; }
+body.env-abyss   { --kj-scale: #38bdf8; --kj-scale-deep: #155e83; }
+body.env-sky     { --kj-scale: #34d399; --kj-scale-deep: #14664a; }
+body.env-earth   { --kj-scale: #e8a33d; --kj-scale-deep: #7c4a10; }
+body.env-gameboy { --kj-scale: #9bbc0f; --kj-scale-deep: #4a5c08; }
+body.env-classic { --kj-scale: #e0a83e; --kj-scale-deep: #8a5a14; }
+:root { --kj-scale-line: color-mix(in srgb, var(--kj-scale) 20%, transparent); }
+
+.scale-hud-medallion, .scale-cta, .scale-tab, .scale-sheet-btn,
+.scale-close-btn, .chore-mode-btn, .set-pack-card, .fuzzy-effort-btn {
+    border-radius: var(--kj-radius-btn) !important;
+    background-color: transparent !important;
+}
+.scale-hud-medallion {
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 75%, #fff 10%) !important;
+    border-radius: 58% 58% 52% 52% / 74% 74% 32% 32% !important;
+    box-shadow: var(--kj-shadow) !important;
+    color: #fff !important;
+}
+.scale-cta {
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 80%, #fff 15%) !important;
+    border-radius: var(--kj-radius-card) !important;
+    box-shadow: 0 5px 0 var(--kj-scale-deep), 0 10px 20px rgba(0,0,0,.45) !important;
+    color: #fff !important;
+    padding: 14px 16px;
+}
+.scale-tab { border: none !important; box-shadow: none !important; color: var(--kj-text-sub) !important; }
+.scale-tab.is-active { color: var(--kj-text) !important; }
+.scale-sheet-btn {
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 35%, transparent) !important;
+    background-color: rgba(20, 17, 31, .85) !important;
+    box-shadow: 0 3px 0 rgba(0,0,0,.45) !important;
+    color: var(--kj-text) !important;
+}
+.scale-close-btn {
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 55%, transparent) !important;
+    border-radius: 999px !important;
+    background-color: rgba(20, 17, 31, .85) !important;
+    box-shadow: 0 3px 0 rgba(0,0,0,.45) !important;
+    color: var(--kj-text) !important;
+}
+.chore-mode-btn { border: 1px solid transparent !important; box-shadow: none !important; color: var(--kj-text-sub) !important; }
+#mode-btn-instant.chore-mode-btn.active,
+#mode-btn-batch.chore-mode-btn.active {
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 80%, #fff 15%) !important;
+    box-shadow: 0 3px 0 var(--kj-scale-deep) !important;
+    color: #fff !important;
+}
+.set-pack-card, .fuzzy-effort-btn {
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 45%, transparent) !important;
+    border-radius: var(--kj-radius-card) !important;
+    background-color: var(--kj-surface-2) !important;
+}
+.spell-content {
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 60%, transparent) !important;
+    border-radius: 24px !important;
+    background-color: var(--kj-surface) !important;
+    box-shadow: 0 14px 32px rgba(0,0,0,.6) !important;
+}
+.scale-chore-title { color: var(--kj-text) !important; }
+.lucky-chore-badge {
+    background-color: var(--kj-surface) !important;
+    color: var(--kj-text) !important;
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 65%, transparent) !important;
+    border-left: 6px solid var(--kj-scale) !important;
+    border-radius: var(--kj-radius-card) !important;
+    box-shadow: var(--kj-shadow) !important;
+    display: block !important;
+    font-size: 14px !important;
+    padding: 12px 16px !important;
+    margin: 0 !important;
+    text-align: left;
+}
+.tamagotchi-room { border: 2px solid color-mix(in srgb, var(--kj-scale) 60%, transparent) !important; }
+.chore-log-summary-title { color: var(--kj-text); font-size: 14px; }
+.chore-log-toggle-icon { color: var(--kj-text-sub); background: rgba(255,255,255,.06); border-color: color-mix(in srgb, var(--kj-scale) 40%, transparent); }
+button:hover, .btn:hover { transform: none; }
+.scale-cta:hover, .scale-hud-medallion:hover, .scale-sheet-btn:hover { transform: none; }
+
+/* --- スクショ確認後の微調整 --- */
+:root {
+    --kj-scale-pattern-light:
+        radial-gradient(circle at 50% 108%, transparent 62%, rgba(255,255,255,.20) 63%, transparent 70%),
+        radial-gradient(circle at 50% 108%, transparent 62%, rgba(255,255,255,.20) 63%, transparent 70%);
+}
+.scale-cta, .scale-hud-medallion, .scale-tab-center-disc,
+#mode-btn-instant.chore-mode-btn.active, #mode-btn-batch.chore-mode-btn.active {
+    background-image: var(--kj-scale-pattern-light),
+        linear-gradient(160deg, color-mix(in srgb, var(--kj-scale) 92%, #fff 8%), var(--kj-scale-deep)) !important;
+    background-size: var(--kj-scale-pattern-size), cover !important;
+    background-position: var(--kj-scale-pattern-pos), center !important;
+}
+#tamagotchi-room-container { border: 2px solid color-mix(in srgb, var(--kj-scale) 60%, transparent) !important; }
+.chore-mode-btn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.group-label { justify-content: flex-start; text-align: left; }
+.quick-add-btn.set-pack-card, .quick-add-btn.fuzzy-effort-btn {
+    border-color: color-mix(in srgb, var(--kj-scale) 45%, transparent) !important;
+    color: var(--kj-text) !important;
+}
+.quick-add-btn.set-pack-card.attr-fire  { border-left: 6px solid #ff4b4b !important; }
+.quick-add-btn.set-pack-card.attr-water { border-left: 6px solid #3b82f6 !important; }
+.quick-add-btn.set-pack-card.attr-wind  { border-left: 6px solid #00c853 !important; }
+.quick-add-btn.set-pack-card.attr-earth { border-left: 6px solid #c98a3d !important; }
+:root {
+    --kj-scale-pattern-light:
+        radial-gradient(circle at 50% 108%, transparent 62%, rgba(255,255,255,.16) 63%, transparent 70%);
+}
+.group-label > span { text-align: left !important; }
+.group-label { font-size: 15px !important; }
+.set-pack-title { flex: 1 1 auto; min-width: 0; font-size: 13px; }
+.set-pack-exp-badge { font-size: 11px; padding: 2px 6px; }
