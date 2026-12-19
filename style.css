@@ -3821,3 +3821,977 @@ body.env-gameboy .tamagotchi-room {
 }
 
 
+
+/* ==========================================================================
+   🐉 鱗モチーフ試作レイヤー (visual/scale-motif)
+   - 繰り返す固有モチーフ = 竜の鱗。背景・HUD・枠・ボタン・EXP・タブに同じ形を繰り返す
+   - 骨格: 細いHUD → 大きなドラゴン → ラッキー家事 → 別格の家事きろく → 下部タブ
+   - 脇役ボタン10個は隠し、タブ＋「その他」シートへ集約（既存モーダルを開くだけ）
+   - 仕組み(JS)には触れていない。このブロックと index.html の追加要素を消せば元に戻る
+   ========================================================================== */
+
+:root {
+    --kj-scale: #e0a83e;
+    --kj-scale-deep: #8a5a14;
+    --kj-surface: #1d1a2b;
+    --kj-surface-2: #262138;
+    --kj-text: #f6f0e4;
+    --kj-text-sub: #b9b2c9;
+    --kj-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+    --kj-radius-card: 16px;
+    --kj-radius-btn: 12px;
+    /* 鱗パターン（青海波ふうの重なり）。色は属性テーマで差し替わる */
+    --kj-scale-line: color-mix(in srgb, var(--kj-scale) 34%, transparent);
+    --kj-scale-pattern:
+        radial-gradient(circle at 50% 108%, transparent 62%, var(--kj-scale-line) 63%, transparent 70%),
+        radial-gradient(circle at 50% 108%, transparent 62%, var(--kj-scale-line) 63%, transparent 70%);
+    --kj-scale-pattern-size: 36px 18px;
+    --kj-scale-pattern-pos: 0 0, 18px 9px;
+}
+/* 属性テーマが鱗の色を決める（既存 body.theme-* をそのまま使う） */
+body.theme-fire  { --kj-scale: #ff6b4a; --kj-scale-deep: #8f2d16; }
+body.theme-water { --kj-scale: #38bdf8; --kj-scale-deep: #155e83; }
+body.theme-wind  { --kj-scale: #34d399; --kj-scale-deep: #14664a; }
+body.theme-earth { --kj-scale: #e8a33d; --kj-scale-deep: #7c4a10; }
+body.theme-light { --kj-scale: #ffd94d; --kj-scale-deep: #8a6d10; }
+body.theme-dark  { --kj-scale: #b18cff; --kj-scale-deep: #4c2a8f; }
+
+body {
+    font-family: 'Noto Sans JP', 'Outfit', sans-serif;
+    background-color: #14111f;
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    color: var(--kj-text);
+    padding: 12px 16px;
+}
+#main-screen { padding-bottom: 108px; }
+.app-wrapper { padding: 0; }
+
+/* 旧・脇役UIは骨格から外す（機能はタブ／シート／主ボタンに集約済み） */
+.artifact-indicator,
+.btn-force-refresh,
+.room-side-col,
+.room-status-badge,
+#main-screen .footer { display: none !important; }
+
+/* ---------- 細いHUD ---------- */
+.scale-hud {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    background-color: var(--kj-surface);
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 55%, transparent);
+    border-radius: var(--kj-radius-card);
+    box-shadow: var(--kj-shadow);
+}
+.scale-hud-medallion {
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 75%, #fff 10%);
+    /* 鱗そのものの形（下がすぼまる雫型） */
+    border-radius: 58% 58% 52% 52% / 74% 74% 32% 32%;
+    background:
+        var(--kj-scale-pattern),
+        linear-gradient(160deg, color-mix(in srgb, var(--kj-scale) 88%, #fff 12%), var(--kj-scale-deep));
+    background-size: var(--kj-scale-pattern-size), cover;
+    background-position: var(--kj-scale-pattern-pos), center;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,.55);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: var(--kj-shadow);
+    padding: 0;
+}
+.scale-hud-medallion:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
+.scale-hud-lv-label { font-size: 9px; font-weight: 800; letter-spacing: 1px; line-height: 1; }
+.scale-hud-lv { font-size: 20px; font-weight: 900; line-height: 1.05; font-family: 'Outfit', sans-serif; }
+.scale-hud-main { flex: 1; min-width: 0; }
+.scale-hud-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+.scale-hud-name {
+    font-size: 16px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.scale-hud-exp-text { font-size: 12px; color: var(--kj-text-sub); font-family: 'Outfit', monospace; white-space: nowrap; }
+.scale-exp-track {
+    position: relative;
+    height: 14px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 45%, transparent);
+    overflow: hidden;
+}
+.scale-exp-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    /* EXPが鱗1枚ずつ増える見た目（区切り線） */
+    background:
+        repeating-linear-gradient(90deg, transparent 0 16px, rgba(0,0,0,.4) 16px 18px),
+        linear-gradient(90deg, var(--kj-scale-deep), var(--kj-scale));
+    transition: width .6s ease;
+}
+.scale-hud-artifact { font-size: 14px; font-weight: 700; color: var(--kj-text-sub); white-space: nowrap; }
+
+/* ---------- 部屋＝ドラゴンの舞台 ---------- */
+.tamagotchi-room {
+    min-height: 500px;
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 60%, transparent);
+    border-radius: 24px;
+    box-shadow: inset 0 0 35px rgba(0,0,0,.7), var(--kj-shadow);
+}
+/* 枠の上辺に鱗の重なり */
+.tamagotchi-room::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 14px;
+    z-index: 60;
+    pointer-events: none;
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    opacity: .9;
+}
+.room-decor-top { padding: 16px 16px 0; }
+.room-window { width: 48px; height: 48px; margin-top: 8px; border-radius: var(--kj-radius-btn); }
+.room-lamp { margin-top: 4px; }
+.lamp-shade img { width: 36px; height: 36px; }
+.room-stage { min-height: 330px; padding: 8px 16px; }
+
+/* ドラゴンを主役に（約1.7倍） */
+.pet-sprite-wrapper { width: 240px; height: 240px; top: 62%; }
+.companion-avatar-img {
+    width: min(58vw, 228px) !important;
+    height: min(58vw, 228px) !important;
+    filter: drop-shadow(0 10px 18px rgba(0,0,0,.65)) drop-shadow(0 0 22px color-mix(in srgb, var(--kj-scale) 35%, transparent)) !important;
+}
+.speech-bubble-pet {
+    top: 38%;
+    font-size: 12px;
+    border-radius: var(--kj-radius-card);
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 70%, #000 10%);
+    padding: 6px 12px;
+}
+.room-rug {
+    width: 264px;
+    height: 78px;
+    top: 76%;
+    border-radius: 50%;
+    background-color: rgba(0,0,0,.35);
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 40%, transparent);
+}
+.furniture-item { width: 46px; height: 46px; opacity: .92; }
+
+/* 最近やったこと（引き出しは細く） */
+.room-bottom-drawer { padding: 0 12px 12px; }
+.chore-log-details {
+    background: rgba(20, 17, 31, .88);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 40%, transparent);
+    border-radius: var(--kj-radius-card);
+}
+.chore-log-summary { padding: 12px 16px; font-size: 14px; }
+
+/* ---------- ラッキー家事バナー ---------- */
+#lucky-chore-widget { margin-top: 12px; }
+.lucky-chore-badge {
+    background-color: var(--kj-surface);
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 65%, transparent);
+    border-left: 6px solid var(--kj-scale);
+    border-radius: var(--kj-radius-card);
+    color: var(--kj-text);
+    font-size: 14px;
+    font-weight: 800;
+    text-align: left;
+    padding: 12px 16px;
+    box-shadow: var(--kj-shadow);
+}
+
+/* ---------- 別格の主ボタン ---------- */
+.scale-cta {
+    position: relative;
+    width: 100%;
+    margin-top: 12px;
+    padding: 16px;
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 80%, #fff 15%);
+    border-radius: var(--kj-radius-card);
+    background:
+        var(--kj-scale-pattern),
+        linear-gradient(160deg, color-mix(in srgb, var(--kj-scale) 92%, #fff 8%), var(--kj-scale-deep));
+    background-size: var(--kj-scale-pattern-size), cover;
+    background-position: var(--kj-scale-pattern-pos), center;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,.55);
+    cursor: pointer;
+    box-shadow: 0 5px 0 var(--kj-scale-deep), 0 10px 20px rgba(0,0,0,.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    overflow: hidden;
+}
+.scale-cta:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--kj-scale-deep); }
+.scale-cta-main { font-size: 20px; font-weight: 900; letter-spacing: 1px; }
+.scale-cta-sub { font-size: 12px; font-weight: 700; opacity: .92; }
+
+/* ---------- 下部タブ ---------- */
+.scale-tabbar {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 0;
+    width: min(600px, 100%);
+    z-index: 900;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    background-color: var(--kj-surface);
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    border-top: 2px solid color-mix(in srgb, var(--kj-scale) 65%, transparent);
+    box-shadow: 0 -6px 18px rgba(0,0,0,.5);
+}
+.scale-tab {
+    background: none;
+    border: none;
+    color: var(--kj-text-sub);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 0;
+    cursor: pointer;
+    border-radius: var(--kj-radius-btn);
+}
+.scale-tab-icon { font-size: 20px; line-height: 1.1; }
+.scale-tab.is-active { color: var(--kj-text); }
+.scale-tab.is-active .scale-tab-icon {
+    filter: drop-shadow(0 0 8px color-mix(in srgb, var(--kj-scale) 80%, transparent));
+}
+.scale-tab-center-disc {
+    width: 52px;
+    height: 52px;
+    margin-top: -26px;
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 80%, #fff 15%);
+    border-radius: 58% 58% 52% 52% / 74% 74% 32% 32%;
+    background:
+        var(--kj-scale-pattern),
+        linear-gradient(160deg, color-mix(in srgb, var(--kj-scale) 92%, #fff 8%), var(--kj-scale-deep));
+    background-size: var(--kj-scale-pattern-size), cover;
+    background-position: var(--kj-scale-pattern-pos), center;
+    color: #fff;
+    font-size: 26px;
+    font-weight: 900;
+    line-height: 48px;
+    text-align: center;
+    text-shadow: 0 1px 3px rgba(0,0,0,.55);
+    box-shadow: 0 4px 0 var(--kj-scale-deep), 0 8px 16px rgba(0,0,0,.5);
+}
+.scale-tab-center:active .scale-tab-center-disc { transform: translateY(3px); box-shadow: 0 1px 0 var(--kj-scale-deep); }
+
+/* ---------- その他シート ---------- */
+.scale-sheet {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    width: min(568px, calc(100% - 32px));
+    z-index: 950;
+    background-color: var(--kj-surface-2);
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 60%, transparent);
+    border-radius: var(--kj-radius-card);
+    box-shadow: 0 14px 32px rgba(0,0,0,.6);
+    padding: 16px;
+}
+.scale-sheet-title { font-size: 14px; font-weight: 800; margin-bottom: 12px; color: var(--kj-text); }
+.scale-sheet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.scale-sheet-btn {
+    position: relative;
+    background: rgba(20, 17, 31, .85);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 35%, transparent);
+    border-radius: var(--kj-radius-btn);
+    color: var(--kj-text);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px 4px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(0,0,0,.45);
+}
+.scale-sheet-btn:active { transform: translateY(3px); box-shadow: 0 0 0 rgba(0,0,0,.45); }
+.scale-sheet-badge {
+    position: absolute;
+    top: -6px; right: -6px;
+    width: 18px; height: 18px;
+    border-radius: 999px;
+    background: #ff4b4b;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 18px;
+    text-align: center;
+    border: 2px solid #fff;
+}
+
+/* ---------- 家事記録モーダル ---------- */
+.spell-content {
+    background-color: var(--kj-surface);
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 60%, transparent);
+    border-radius: 24px;
+    color: var(--kj-text);
+    padding: 16px;
+}
+.scale-chore-title {
+    font-size: 20px;
+    font-weight: 900;
+    white-space: nowrap;
+    color: var(--kj-text);
+}
+.scale-close-btn {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 55%, transparent);
+    background: rgba(20, 17, 31, .85);
+    color: var(--kj-text);
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(0,0,0,.45);
+}
+.scale-close-btn:active { transform: translateY(3px); box-shadow: none; }
+.spell-desc { text-align: left; color: var(--kj-text-sub); font-size: 12px; }
+
+/* モード切替: 選ばれている方だけ鱗色 */
+.chore-mode-toggle-bar {
+    background: rgba(0,0,0,.45);
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 40%, transparent);
+    border-radius: var(--kj-radius-card);
+    padding: 4px;
+    gap: 4px;
+}
+.chore-mode-btn {
+    font-size: 14px;
+    font-weight: 800;
+    padding: 12px 4px;
+    border-radius: var(--kj-radius-btn);
+    color: var(--kj-text-sub);
+    background: transparent;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+#mode-btn-instant.chore-mode-btn.active,
+#mode-btn-batch.chore-mode-btn.active {
+    background:
+        var(--kj-scale-pattern),
+        linear-gradient(160deg, color-mix(in srgb, var(--kj-scale) 92%, #fff 8%), var(--kj-scale-deep));
+    background-size: var(--kj-scale-pattern-size), cover;
+    background-position: var(--kj-scale-pattern-pos), center;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,.55);
+    border-color: color-mix(in srgb, var(--kj-scale) 80%, #fff 15%);
+    box-shadow: 0 3px 0 var(--kj-scale-deep);
+}
+
+/* セクションと家事カード: 鱗の上辺＋文字は白、属性色は小さな印だけ */
+.quick-add-section,
+.set-pack-section,
+.fuzzy-effort-section {
+    background: rgba(20, 17, 31, .72) !important;
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 38%, transparent) !important;
+    border-radius: var(--kj-radius-card) !important;
+    padding: 12px !important;
+    margin-bottom: 12px !important;
+    box-shadow: none !important;
+}
+.group-label { font-size: 16px !important; font-weight: 800; color: var(--kj-text) !important; }
+.special-section-sub { font-size: 12px; color: var(--kj-text-sub); }
+.set-pack-grid, .fuzzy-effort-grid { gap: 8px; }
+.set-pack-card, .fuzzy-effort-btn {
+    position: relative;
+    background: var(--kj-surface-2) !important;
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 45%, transparent) !important;
+    border-radius: var(--kj-radius-card) !important;
+    padding: 12px !important;
+    color: var(--kj-text) !important;
+    box-shadow: 0 3px 0 rgba(0,0,0,.45) !important;
+    overflow: hidden;
+}
+.set-pack-card::before, .fuzzy-effort-btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 10px;
+    background-image: var(--kj-scale-pattern);
+    background-size: var(--kj-scale-pattern-size);
+    background-position: var(--kj-scale-pattern-pos);
+    pointer-events: none;
+}
+.set-pack-card:active, .fuzzy-effort-btn:active { transform: translateY(3px); box-shadow: 0 0 0 rgba(0,0,0,.45) !important; }
+.set-pack-top { flex-wrap: nowrap; gap: 8px; }
+.set-pack-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--kj-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.set-pack-badges { flex-shrink: 0; }
+.set-pack-exp-badge {
+    background: linear-gradient(160deg, var(--kj-scale), var(--kj-scale-deep));
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 80%, #fff 15%);
+    border-radius: 999px;
+    font-size: 12px;
+    padding: 2px 8px;
+    white-space: nowrap;
+}
+.set-pack-desc {
+    font-size: 12px;
+    color: var(--kj-text-sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 4px;
+}
+.set-pack-attrs { font-size: 12px; color: var(--kj-text-sub); margin-top: 4px; }
+
+/* 個別家事ボタン: 文字は全部白、属性は左の小さな鱗ドットだけ */
+.quick-add-btn {
+    color: var(--kj-text) !important;
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 35%, transparent) !important;
+    border-radius: var(--kj-radius-btn) !important;
+    background: rgba(20, 17, 31, .85) !important;
+    font-size: 14px;
+    box-shadow: 0 3px 0 rgba(0,0,0,.45);
+}
+.quick-add-btn:active { transform: translateY(3px); box-shadow: none; }
+.quick-add-btn.attr-fire  { border-left: 6px solid #ff4b4b !important; }
+.quick-add-btn.attr-water { border-left: 6px solid #3b82f6 !important; }
+.quick-add-btn.attr-wind  { border-left: 6px solid #00c853 !important; }
+.quick-add-btn.attr-earth { border-left: 6px solid #c98a3d !important; }
+.quick-add-btn.done { opacity: .55; }
+.quick-add-btn.batch-selected {
+    outline: 2px solid var(--kj-scale);
+    outline-offset: -2px;
+    background: color-mix(in srgb, var(--kj-scale) 22%, #14111f) !important;
+}
+
+/* --- 既存レトロ調の !important 上書きへの対抗＋環境テーマ連動 --- */
+body.env-volcano { --kj-scale: #ff6b4a; --kj-scale-deep: #8f2d16; }
+body.env-abyss   { --kj-scale: #38bdf8; --kj-scale-deep: #155e83; }
+body.env-sky     { --kj-scale: #34d399; --kj-scale-deep: #14664a; }
+body.env-earth   { --kj-scale: #e8a33d; --kj-scale-deep: #7c4a10; }
+body.env-gameboy { --kj-scale: #9bbc0f; --kj-scale-deep: #4a5c08; }
+body.env-classic { --kj-scale: #e0a83e; --kj-scale-deep: #8a5a14; }
+:root { --kj-scale-line: color-mix(in srgb, var(--kj-scale) 20%, transparent); }
+
+.scale-hud-medallion, .scale-cta, .scale-tab, .scale-sheet-btn,
+.scale-close-btn, .chore-mode-btn, .set-pack-card, .fuzzy-effort-btn {
+    border-radius: var(--kj-radius-btn) !important;
+    background-color: transparent !important;
+}
+.scale-hud-medallion {
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 75%, #fff 10%) !important;
+    border-radius: 58% 58% 52% 52% / 74% 74% 32% 32% !important;
+    box-shadow: var(--kj-shadow) !important;
+    color: #fff !important;
+}
+.scale-cta {
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 80%, #fff 15%) !important;
+    border-radius: var(--kj-radius-card) !important;
+    box-shadow: 0 5px 0 var(--kj-scale-deep), 0 10px 20px rgba(0,0,0,.45) !important;
+    color: #fff !important;
+    padding: 14px 16px;
+}
+.scale-tab { border: none !important; box-shadow: none !important; color: var(--kj-text-sub) !important; }
+.scale-tab.is-active { color: var(--kj-text) !important; }
+.scale-sheet-btn {
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 35%, transparent) !important;
+    background-color: rgba(20, 17, 31, .85) !important;
+    box-shadow: 0 3px 0 rgba(0,0,0,.45) !important;
+    color: var(--kj-text) !important;
+}
+.scale-close-btn {
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 55%, transparent) !important;
+    border-radius: 999px !important;
+    background-color: rgba(20, 17, 31, .85) !important;
+    box-shadow: 0 3px 0 rgba(0,0,0,.45) !important;
+    color: var(--kj-text) !important;
+}
+.chore-mode-btn { border: 1px solid transparent !important; box-shadow: none !important; color: var(--kj-text-sub) !important; }
+#mode-btn-instant.chore-mode-btn.active,
+#mode-btn-batch.chore-mode-btn.active {
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 80%, #fff 15%) !important;
+    box-shadow: 0 3px 0 var(--kj-scale-deep) !important;
+    color: #fff !important;
+}
+.set-pack-card, .fuzzy-effort-btn {
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 45%, transparent) !important;
+    border-radius: var(--kj-radius-card) !important;
+    background-color: var(--kj-surface-2) !important;
+}
+.spell-content {
+    border: 2px solid color-mix(in srgb, var(--kj-scale) 60%, transparent) !important;
+    border-radius: 24px !important;
+    background-color: var(--kj-surface) !important;
+    box-shadow: 0 14px 32px rgba(0,0,0,.6) !important;
+}
+.scale-chore-title { color: var(--kj-text) !important; }
+.lucky-chore-badge {
+    background-color: var(--kj-surface) !important;
+    color: var(--kj-text) !important;
+    border: 1px solid color-mix(in srgb, var(--kj-scale) 65%, transparent) !important;
+    border-left: 6px solid var(--kj-scale) !important;
+    border-radius: var(--kj-radius-card) !important;
+    box-shadow: var(--kj-shadow) !important;
+    display: block !important;
+    font-size: 14px !important;
+    padding: 12px 16px !important;
+    margin: 0 !important;
+    text-align: left;
+}
+.tamagotchi-room { border: 2px solid color-mix(in srgb, var(--kj-scale) 60%, transparent) !important; }
+.chore-log-summary-title { color: var(--kj-text); font-size: 14px; }
+.chore-log-toggle-icon { color: var(--kj-text-sub); background: rgba(255,255,255,.06); border-color: color-mix(in srgb, var(--kj-scale) 40%, transparent); }
+button:hover, .btn:hover { transform: none; }
+.scale-cta:hover, .scale-hud-medallion:hover, .scale-sheet-btn:hover { transform: none; }
+
+/* --- スクショ確認後の微調整 --- */
+:root {
+    --kj-scale-pattern-light:
+        radial-gradient(circle at 50% 108%, transparent 62%, rgba(255,255,255,.20) 63%, transparent 70%),
+        radial-gradient(circle at 50% 108%, transparent 62%, rgba(255,255,255,.20) 63%, transparent 70%);
+}
+.scale-cta, .scale-hud-medallion, .scale-tab-center-disc,
+#mode-btn-instant.chore-mode-btn.active, #mode-btn-batch.chore-mode-btn.active {
+    background-image: var(--kj-scale-pattern-light),
+        linear-gradient(160deg, color-mix(in srgb, var(--kj-scale) 92%, #fff 8%), var(--kj-scale-deep)) !important;
+    background-size: var(--kj-scale-pattern-size), cover !important;
+    background-position: var(--kj-scale-pattern-pos), center !important;
+}
+#tamagotchi-room-container { border: 2px solid color-mix(in srgb, var(--kj-scale) 60%, transparent) !important; }
+.chore-mode-btn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.group-label { justify-content: flex-start; text-align: left; }
+.quick-add-btn.set-pack-card, .quick-add-btn.fuzzy-effort-btn {
+    border-color: color-mix(in srgb, var(--kj-scale) 45%, transparent) !important;
+    color: var(--kj-text) !important;
+}
+.quick-add-btn.set-pack-card.attr-fire  { border-left: 6px solid #ff4b4b !important; }
+.quick-add-btn.set-pack-card.attr-water { border-left: 6px solid #3b82f6 !important; }
+.quick-add-btn.set-pack-card.attr-wind  { border-left: 6px solid #00c853 !important; }
+.quick-add-btn.set-pack-card.attr-earth { border-left: 6px solid #c98a3d !important; }
+:root {
+    --kj-scale-pattern-light:
+        radial-gradient(circle at 50% 108%, transparent 62%, rgba(255,255,255,.16) 63%, transparent 70%);
+}
+.group-label > span { text-align: left !important; }
+.group-label { font-size: 15px !important; }
+.set-pack-title { flex: 1 1 auto; min-width: 0; font-size: 13px; }
+.set-pack-exp-badge { font-size: 11px; padding: 2px 6px; }
+
+/* ==========================================================================
+   🏷️ 洗濯タグモチーフ試作レイヤー (visual/tag-motif)
+   - PR #2 の骨格（HUD→ドラゴン→ラッキー家事→家事きろく→下部タブ）はそのまま
+   - 繰り返す固有モチーフ = 洗濯タグ。クリーム色の布タグ＋破線ステッチ＋穴
+   - ステッチ／糸の色は既存の属性・環境テーマ（--kj-scale）で自動で変わる
+   - 仕組み(JS)には触れていない。このブロックを消せば鱗版に戻る
+   ========================================================================== */
+
+:root {
+    --kj-tag: #fff7e6;
+    --kj-tag-2: #ffedb8;
+    --kj-tag-ink: #292524;
+    --kj-tag-sub: #78716c;
+    --kj-denim: #1e3a5f;
+    --kj-thread: var(--kj-scale);
+    --kj-thread-deep: var(--kj-scale-deep);
+    --kj-surface: var(--kj-tag);
+    --kj-surface-2: var(--kj-tag-2);
+    --kj-text: var(--kj-tag-ink);
+    --kj-text-sub: var(--kj-tag-sub);
+    --kj-radius-card: 8px;
+    --kj-radius-btn: 8px;
+}
+
+/* 背景はデニムの織り目 */
+body {
+    background-color: var(--kj-denim) !important;
+    background-image:
+        repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 2px, transparent 2px 6px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 2px, transparent 2px 6px) !important;
+    background-size: auto !important;
+    color: #f6f0e4;
+}
+
+/* ---------- HUD＝大きな洗濯タグ ---------- */
+.scale-hud {
+    background-color: var(--kj-tag) !important;
+    background-image: none !important;
+    border: 2px dashed #a8a29e !important;
+    outline: 6px solid var(--kj-tag);
+    border-radius: 6px !important;
+    box-shadow: 0 4px 0 rgba(0,0,0,.45) !important;
+    color: var(--kj-tag-ink) !important;
+}
+.scale-hud-name { color: var(--kj-tag-ink) !important; }
+.scale-hud-exp-text, .scale-hud-artifact { color: var(--kj-tag-sub) !important; }
+/* LVメダル＝糸で吊るされた小さいタグ（上に穴） */
+.scale-hud-medallion {
+    border-radius: 6px !important;
+    border: 2px solid var(--kj-tag-ink) !important;
+    color: #fff !important;
+    background-image:
+        radial-gradient(circle at 50% 12%, var(--kj-denim) 0 5px, #fff 6px 8px, transparent 9px),
+        linear-gradient(160deg, color-mix(in srgb, var(--kj-thread) 82%, #fff 18%), var(--kj-thread) 60%, var(--kj-thread-deep)) !important;
+    background-size: cover, cover !important;
+    box-shadow: 0 4px 0 rgba(0,0,0,.45) !important;
+    padding-top: 10px !important;
+}
+/* EXPバー＝ステッチの目盛り */
+.scale-exp-track {
+    background: #e7e5e4 !important;
+    border: 1px dashed #a8a29e !important;
+    border-radius: 3px !important;
+}
+.scale-exp-fill {
+    background: repeating-linear-gradient(90deg, var(--kj-thread) 0 10px, color-mix(in srgb, var(--kj-thread) 65%, #fff 35%) 10px 20px) !important;
+    border-radius: 2px !important;
+}
+
+/* ---------- 部屋＝タグで縁取られた舞台 ---------- */
+.tamagotchi-room, #tamagotchi-room-container {
+    border: 3px dashed rgba(255,247,230,.85) !important;
+    outline: 5px solid var(--kj-tag);
+    border-radius: 8px !important;
+}
+.tamagotchi-room::before { display: none !important; }
+.companion-avatar-img {
+    filter: drop-shadow(0 10px 18px rgba(0,0,0,.65)) !important;
+}
+.speech-bubble-pet {
+    background: var(--kj-tag) !important;
+    color: var(--kj-tag-ink) !important;
+    border: 2px dashed #a8a29e !important;
+    border-radius: 6px !important;
+}
+.room-rug {
+    background-color: rgba(0,0,0,.30) !important;
+    background-image: none !important;
+    border: 2px dashed rgba(255,247,230,.55) !important;
+}
+.chore-log-details {
+    background: var(--kj-tag) !important;
+    border: 2px dashed #a8a29e !important;
+    border-radius: 6px !important;
+    color: var(--kj-tag-ink) !important;
+}
+.chore-log-summary-title { color: var(--kj-tag-ink) !important; }
+.chore-log-toggle-icon { color: var(--kj-tag-sub) !important; background: rgba(0,0,0,.06) !important; border-color: #a8a29e !important; }
+.chore-log-text { color: var(--kj-tag-ink) !important; }
+
+/* ---------- ラッキー家事＝タグのバナー ---------- */
+.lucky-chore-badge {
+    background-color: var(--kj-tag) !important;
+    background-image: none !important;
+    border: 2px dashed #a8a29e !important;
+    border-left: 8px solid var(--kj-thread) !important;
+    border-radius: 6px !important;
+    color: var(--kj-tag-ink) !important;
+    box-shadow: 0 4px 0 rgba(0,0,0,.45) !important;
+}
+
+/* ---------- 主ボタン＝一番大きなタグ（左に穴） ---------- */
+.scale-cta {
+    border-radius: 8px !important;
+    border: 2px dashed #a8a29e !important;
+    outline: 7px solid var(--kj-tag);
+    color: var(--kj-tag-ink) !important;
+    text-shadow: none !important;
+    background-image:
+        radial-gradient(circle at 7% 50%, var(--kj-denim) 0 7px, #fff 8px 11px, transparent 12px),
+        linear-gradient(160deg, #fffbeb, #fef3c7) !important;
+    background-size: cover, cover !important;
+    box-shadow: 0 6px 0 rgba(0,0,0,.45) !important;
+}
+.scale-cta:active { box-shadow: 0 1px 0 rgba(0,0,0,.45) !important; }
+.scale-cta-sub { color: var(--kj-thread) !important; }
+
+/* ---------- 下部タブ＝タグの帯 ---------- */
+.scale-tabbar {
+    background-color: var(--kj-tag) !important;
+    background-image: none !important;
+    border-top: 2px dashed #a8a29e !important;
+    border-radius: 0 !important;
+    box-shadow: 0 -6px 18px rgba(0,0,0,.5) !important;
+}
+.scale-tab { color: var(--kj-tag-sub) !important; }
+.scale-tab.is-active { color: var(--kj-tag-ink) !important; }
+.scale-tab.is-active .scale-tab-icon { filter: none !important; }
+.scale-tab-center-disc {
+    border-radius: 8px !important;
+    border: 2px solid var(--kj-tag-ink) !important;
+    color: #fff !important;
+    text-shadow: none !important;
+    background-image:
+        radial-gradient(circle at 50% 14%, var(--kj-denim) 0 4px, #fff 5px 7px, transparent 8px),
+        linear-gradient(160deg, color-mix(in srgb, var(--kj-thread) 82%, #fff 18%), var(--kj-thread)) !important;
+    background-size: cover, cover !important;
+    box-shadow: 0 4px 0 rgba(0,0,0,.45) !important;
+    padding-top: 6px;
+}
+
+/* ---------- その他シート＝タグの束 ---------- */
+.scale-sheet {
+    background-color: var(--kj-tag) !important;
+    background-image: none !important;
+    border: 2px dashed #a8a29e !important;
+    outline: 6px solid var(--kj-tag);
+    border-radius: 6px !important;
+    color: var(--kj-tag-ink) !important;
+}
+.scale-sheet-title { color: var(--kj-tag-ink) !important; }
+.scale-sheet-btn {
+    background-color: #fffbeb !important;
+    background-image: radial-gradient(circle at 10px 50%, var(--kj-denim) 0 3px, #fff 4px 6px, transparent 7px) !important;
+    border: 2px dashed #a8a29e !important;
+    border-radius: 6px !important;
+    color: var(--kj-tag-ink) !important;
+    box-shadow: 0 3px 0 rgba(0,0,0,.35) !important;
+    padding-left: 18px !important;
+}
+.scale-sheet-badge { background: var(--kj-thread) !important; }
+
+/* ---------- 家事記録モーダル＝大きなタグ ---------- */
+.spell-content {
+    background-color: var(--kj-tag) !important;
+    background-image: none !important;
+    border: 2px dashed #a8a29e !important;
+    outline: 6px solid var(--kj-tag);
+    border-radius: 8px !important;
+    color: var(--kj-tag-ink) !important;
+}
+.scale-chore-title { color: var(--kj-tag-ink) !important; }
+.scale-close-btn {
+    background-color: #fffbeb !important;
+    border: 2px dashed #a8a29e !important;
+    border-radius: 6px !important;
+    color: var(--kj-tag-ink) !important;
+    box-shadow: 0 3px 0 rgba(0,0,0,.35) !important;
+}
+.spell-desc { color: var(--kj-tag-sub) !important; }
+
+/* モード切替: 選ばれている方だけ糸色のタグ */
+.chore-mode-toggle-bar {
+    background: #e7e5e4 !important;
+    border: 1px dashed #a8a29e !important;
+    border-radius: 8px !important;
+}
+.chore-mode-btn { color: var(--kj-tag-sub) !important; border-radius: 6px !important; }
+#mode-btn-instant.chore-mode-btn.active,
+#mode-btn-batch.chore-mode-btn.active {
+    background-image: linear-gradient(160deg, color-mix(in srgb, var(--kj-thread) 82%, #fff 18%), var(--kj-thread)) !important;
+    background-size: cover !important;
+    color: #fff !important;
+    text-shadow: none !important;
+    border: 2px solid var(--kj-tag-ink) !important;
+    box-shadow: 0 3px 0 rgba(0,0,0,.45) !important;
+}
+
+/* セクションと家事カード＝タグの束。文字は濃色、属性色は糸の印だけ */
+.quick-add-section,
+.set-pack-section,
+.fuzzy-effort-section {
+    background: rgba(255,251,235,.75) !important;
+    border: 1px dashed #a8a29e !important;
+    border-radius: 8px !important;
+}
+.group-label { color: var(--kj-tag-ink) !important; }
+.special-section-sub { color: var(--kj-tag-sub) !important; }
+.set-pack-card, .fuzzy-effort-btn {
+    background-color: #fffbeb !important;
+    background-image: radial-gradient(circle at 14px 14px, var(--kj-denim) 0 3px, #fff 4px 6px, transparent 7px) !important;
+    border: 2px dashed #a8a29e !important;
+    border-radius: 6px !important;
+    color: var(--kj-tag-ink) !important;
+    box-shadow: 0 3px 0 rgba(0,0,0,.35) !important;
+    padding-left: 26px !important;
+}
+.set-pack-card::before, .fuzzy-effort-btn::before { display: none !important; }
+.set-pack-title { color: var(--kj-tag-ink) !important; }
+.set-pack-desc, .set-pack-attrs { color: var(--kj-tag-sub) !important; }
+.set-pack-exp-badge {
+    background: linear-gradient(160deg, var(--kj-thread), var(--kj-thread-deep)) !important;
+    border: 1px solid var(--kj-tag-ink) !important;
+    border-radius: 4px !important;
+    color: #fff !important;
+}
+.quick-add-btn {
+    color: var(--kj-tag-ink) !important;
+    border: 2px dashed #a8a29e !important;
+    border-radius: 6px !important;
+    background-color: #fffbeb !important;
+    box-shadow: 0 3px 0 rgba(0,0,0,.35) !important;
+}
+.quick-add-btn.batch-selected {
+    outline: 3px solid var(--kj-thread) !important;
+    outline-offset: -3px;
+    background-color: var(--kj-tag-2) !important;
+}
+
+/* スクショ確認後の微調整: 糸色はテーマ適用後の body で解決する */
+body {
+    --kj-thread: var(--kj-scale);
+    --kj-thread-deep: var(--kj-scale-deep);
+}
+body .speech-bubble-pet {
+    background: var(--kj-tag) !important;
+    color: var(--kj-tag-ink) !important;
+    border: 2px dashed #a8a29e !important;
+}
+body .room-bottom-drawer .chore-log-details,
+body .chore-log-details {
+    background: var(--kj-tag) !important;
+    color: var(--kj-tag-ink) !important;
+}
+
+/* ==========================================================================
+   🕐 時間帯テーマ (visual/tag-motif)
+   既存の部屋照明と同じ区分: 朝5-11 / 昼11-17 / 夕17-20 / 夜20-5
+   body[data-kj-phase] で切替。表示専用、仕組みには触れない。
+   ========================================================================== */
+body[data-kj-phase="morning"] {
+    --kj-tag: #fffdf4; --kj-tag-2: #fff3cf;
+    --kj-tag-ink: #292524; --kj-tag-sub: #78716c;
+    --kj-denim: #2b5a8a;
+}
+body[data-kj-phase="day"] {
+    --kj-tag: #fff7e6; --kj-tag-2: #ffedb8;
+    --kj-tag-ink: #292524; --kj-tag-sub: #78716c;
+    --kj-denim: #1e3a5f;
+}
+body[data-kj-phase="evening"] {
+    --kj-tag: #ffe7c7; --kj-tag-2: #ffd9a3;
+    --kj-tag-ink: #3b2a1e; --kj-tag-sub: #8a6a52;
+    --kj-denim: #3a2c50;
+}
+body[data-kj-phase="night"] {
+    --kj-tag: #232c3d; --kj-tag-2: #2e3a50;
+    --kj-tag-ink: #f3ead8; --kj-tag-sub: #aeb9cc;
+    --kj-denim: #0d1420;
+}
+/* フェーズで変わる面（ハードコード色の上書き） */
+body[data-kj-phase] .scale-hud { outline-color: var(--kj-tag); }
+body[data-kj-phase] .quick-add-section,
+body[data-kj-phase] .set-pack-section,
+body[data-kj-phase] .fuzzy-effort-section {
+    background: color-mix(in srgb, var(--kj-tag) 82%, transparent) !important;
+}
+body[data-kj-phase] .set-pack-card,
+body[data-kj-phase] .fuzzy-effort-btn,
+body[data-kj-phase] .quick-add-btn {
+    background-color: var(--kj-tag) !important;
+    color: var(--kj-tag-ink) !important;
+}
+body[data-kj-phase] .scale-exp-track { background: color-mix(in srgb, var(--kj-tag-ink) 14%, var(--kj-tag)) !important; }
+/* 夜: ステッチがほんのり光る */
+body[data-kj-phase="night"] .scale-hud,
+body[data-kj-phase="night"] .scale-cta,
+body[data-kj-phase="night"] .scale-tabbar {
+    border-color: color-mix(in srgb, var(--kj-thread) 65%, #fff 10%) !important;
+    box-shadow: 0 4px 0 rgba(0,0,0,.6), 0 0 14px color-mix(in srgb, var(--kj-thread) 45%, transparent) !important;
+}
+body[data-kj-phase="night"] .set-pack-card,
+body[data-kj-phase="night"] .fuzzy-effort-btn,
+body[data-kj-phase="night"] .quick-add-btn {
+    border-color: color-mix(in srgb, var(--kj-thread) 55%, transparent) !important;
+}
+/* 時間帯トグル（その他シート内） */
+.kj-phase-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.kj-phase-btn {
+    flex: 1 1 auto; padding: 8px 4px; border-radius: 6px; cursor: pointer;
+    background: var(--kj-tag); color: var(--kj-tag-ink);
+    border: 2px dashed #a8a29e; font-weight: 700; font-size: 13px;
+}
+.kj-phase-btn.is-active { border: 2px solid var(--kj-thread); background: var(--kj-tag-2); }
+body[data-kj-phase] .scale-cta { background-color: var(--kj-tag-2) !important; color: var(--kj-tag-ink) !important; }
+body[data-kj-phase] .scale-cta-main { color: var(--kj-tag-ink) !important; }
+body[data-kj-phase] .scale-cta {
+    outline-color: var(--kj-tag);
+    background-image:
+        radial-gradient(circle at 7% 50%, var(--kj-denim) 0 7px, #fff 8px 11px, transparent 12px),
+        linear-gradient(160deg, var(--kj-tag), var(--kj-tag-2)) !important;
+}
+
+/* ==========================================================================
+   🌋 部屋背景2枚クロスフェード・ループ (visual/tag-motif)
+   同じ壁紙を昼光/夜ランプ光の2レイヤーに分け、山・部屋の骨格は
+   動かさず光だけが溶け合う。表示専用、仕組みには触れない。
+   派生画像 bg_volcano_day/night.png と同じ色調をCSSフィルタで再現
+   （新規バイナリ資産なしでPRに入る形）。
+   ========================================================================== */
+.kj-room-fade { position: absolute; inset: 0; z-index: 0; pointer-events: none; display: none; }
+body.env-volcano .kj-room-fade, body.theme-fire .kj-room-fade { display: block; }
+.kj-room-fade-day, .kj-room-fade-night {
+    position: absolute; inset: 0;
+    background-image: url('images/backgrounds/bg_volcano.png');
+    background-size: cover; background-position: center bottom; background-repeat: no-repeat;
+}
+.kj-room-fade-day { filter: brightness(1.28) saturate(.82) contrast(.96) hue-rotate(-8deg); }
+.kj-room-fade-day::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 28%, rgba(255,236,170,.38), transparent 55%);
+}
+.kj-room-fade-night {
+    filter: brightness(.55) saturate(.92) contrast(1.1) hue-rotate(16deg);
+    opacity: 0;
+    animation: kjRoomFadeLoop 16s ease-in-out infinite alternate;
+}
+.kj-room-fade-night::after {
+    content: ''; position: absolute; inset: 0;
+    background:
+        radial-gradient(circle at 82% 16%, rgba(255,176,66,.42), transparent 42%),
+        radial-gradient(circle at 50% 32%, rgba(255,96,32,.34), transparent 38%);
+}
+@keyframes kjRoomFadeLoop {
+    0%, 35% { opacity: 0; }
+    65%, 100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .kj-room-fade-night { animation: none; opacity: 0; }
+    body[data-kj-phase="night"] .kj-room-fade-night,
+    body[data-kj-phase="evening"] .kj-room-fade-night { opacity: 1; }
+}

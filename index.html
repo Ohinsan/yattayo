@@ -97,8 +97,29 @@
     <div id="main-screen" class="container hidden">
         <div class="app-wrapper">
             
+
+            <!-- 🏷️ 洗濯タグモチーフ試作: 細いHUD（表示専用。値は既存表示から読み取る） -->
+            <div class="scale-hud" aria-label="カジゴンのステータス">
+                <button type="button" class="scale-hud-medallion" onclick="openRenameCompanionModal()" title="改名する">
+                    <span class="scale-hud-lv-label">LV</span>
+                    <span class="scale-hud-lv" id="scale-hud-lv">1</span>
+                </button>
+                <div class="scale-hud-main">
+                    <div class="scale-hud-row">
+                        <span class="scale-hud-name" id="scale-hud-name">カジゴン</span>
+                        <span class="scale-hud-exp-text" id="scale-hud-exp-text">EXP 0 / 10</span>
+                    </div>
+                    <div class="scale-exp-track" aria-hidden="true">
+                        <div class="scale-exp-fill" id="scale-exp-fill"></div>
+                    </div>
+                </div>
+                <div class="scale-hud-artifact" title="古代のネジ">⚙️×<span id="scale-hud-artifact">0</span></div>
+            </div>
+
             <!-- 🏡 全体がカジゴンの暮らす部屋（たまごっち・ポケスリ風フルスクリーンルーム） -->
             <div id="tamagotchi-room-container" class="tamagotchi-room">
+                <!-- 🌋 背景2枚クロスフェード（表示専用） -->
+                <div class="kj-room-fade" aria-hidden="true"><div class="kj-room-fade-day"></div><div class="kj-room-fade-night" id="kj-room-fade-night"></div></div>
                 
                 <!-- 部屋の上部インテリア（星空の窓 & あたたかいランプ） -->
                 <div class="room-decor-top">
@@ -228,6 +249,45 @@
             <div id="env-badge-container" class="env-badge-container" style="display:none;"></div>
             <div id="lucky-chore-widget" style="display:none;"></div>
             <div id="bounty-quest-widget" style="display:none;"></div>
+
+
+            <!-- 🏷️ 洗濯タグモチーフ試作: 別格の主ボタン（既存の家事記録モーダルを開くだけ） -->
+            <button type="button" class="scale-cta" onclick="openChoreSelectModal()">
+                <span class="scale-cta-main">🔨 家事きろく</span>
+                <span class="scale-cta-sub">やった家事にタグをつける</span>
+            </button>
+
+            <!-- 🏷️ 洗濯タグモチーフ試作: 脇役機能のシート（既存モーダルを開くだけ） -->
+            <div id="scale-sheet" class="scale-sheet hidden" aria-label="その他のメニュー">
+                <div class="scale-sheet-title">あそぶ・その他</div>
+                <div class="scale-sheet-grid">
+                    <button type="button" class="scale-sheet-btn" onclick="document.getElementById('scale-sheet').classList.add('hidden'); openBountyModal();">⚔️ 討伐ボス<span class="scale-sheet-badge hidden" id="scale-badge-quest">!</span></button>
+                    <button type="button" class="scale-sheet-btn" onclick="document.getElementById('scale-sheet').classList.add('hidden'); openKarutaAlbumModal();">🥠 かるた</button>
+                    <button type="button" class="scale-sheet-btn" onclick="document.getElementById('scale-sheet').classList.add('hidden'); openWeeklyNewsModal();">📰 号外新聞</button>
+                    <button type="button" class="scale-sheet-btn" onclick="document.getElementById('scale-sheet').classList.add('hidden'); openBabySnackModal();">🍖 おやつ<span class="scale-sheet-badge hidden" id="scale-badge-snack">!</span></button>
+                    <button type="button" class="scale-sheet-btn" onclick="document.getElementById('scale-sheet').classList.add('hidden'); openShareActionModal();">📱 共有する</button>
+                    <button type="button" class="scale-sheet-btn" onclick="document.getElementById('scale-sheet').classList.add('hidden'); openSoundModal();">🎵 サウンド</button>
+                    <button type="button" class="scale-sheet-btn" onclick="document.getElementById('scale-sheet').classList.add('hidden'); openSettingsModal();">⚙️ 設定</button>
+                    <button type="button" class="scale-sheet-btn" onclick="document.getElementById('scale-sheet').classList.add('hidden'); forceReloadApp();">🔄 最新版へ更新</button>
+                    <button type="button" class="scale-sheet-btn" onclick="document.getElementById('scale-sheet').classList.add('hidden'); openSpellModal();">💾 データを復旧する</button>
+                </div>
+                <div class="kj-phase-row" aria-label="時間帯テーマ">
+                    <button type="button" class="kj-phase-btn" data-kj-phase-btn="auto" onclick="window.__kjSetPhaseOverride('auto')">🕐 自動</button>
+                    <button type="button" class="kj-phase-btn" data-kj-phase-btn="morning" onclick="window.__kjSetPhaseOverride('morning')">🌅 朝</button>
+                    <button type="button" class="kj-phase-btn" data-kj-phase-btn="day" onclick="window.__kjSetPhaseOverride('day')">☀️ 昼</button>
+                    <button type="button" class="kj-phase-btn" data-kj-phase-btn="evening" onclick="window.__kjSetPhaseOverride('evening')">🌇 夕</button>
+                    <button type="button" class="kj-phase-btn" data-kj-phase-btn="night" onclick="window.__kjSetPhaseOverride('night')">🌙 夜</button>
+                </div>
+            </div>
+
+            <!-- 🏷️ 洗濯タグモチーフ試作: 下部タブ（既存モーダルを開くだけ） -->
+            <nav class="scale-tabbar" aria-label="メインメニュー">
+                <button type="button" class="scale-tab is-active" onclick="window.scrollTo({top:0,behavior:'smooth'});"><span class="scale-tab-icon">🏠</span><span>部屋</span></button>
+                <button type="button" class="scale-tab" onclick="openBookModal();"><span class="scale-tab-icon">📖</span><span>図鑑</span></button>
+                <button type="button" class="scale-tab scale-tab-center" onclick="openChoreSelectModal();" aria-label="家事を記録する"><span class="scale-tab-center-disc">＋</span><span>家事</span></button>
+                <button type="button" class="scale-tab" onclick="openWorkshopModal();"><span class="scale-tab-icon">🪚</span><span>工房</span></button>
+                <button type="button" class="scale-tab" onclick="document.getElementById('scale-sheet').classList.toggle('hidden');"><span class="scale-tab-icon">☰</span><span>その他</span></button>
+            </nav>
 
             <!-- Footer (控えめな復旧リンク) -->
             <div class="footer" style="margin-top: 1rem;">
@@ -533,17 +593,17 @@
     <div id="chore-select-modal" class="spell-overlay hidden">
         <div class="spell-content chore-modal-content" style="max-width: 540px; max-height: 88vh; overflow-y: auto;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
-                <h3 class="spell-title" style="margin:0;">🔨 やった家事を記録する</h3>
-                <button onclick="closeChoreSelectModal()" style="background:var(--accent); color:#0d0d13; border:none; border-radius:4px; font-weight:bold; font-size:12px; padding:0.3rem 0.6rem; cursor:pointer;">✕ お部屋へ</button>
+                <h3 class="spell-title scale-chore-title" style="margin:0;">🔨 家事を記録</h3>
+                <button type="button" class="scale-close-btn" onclick="closeChoreSelectModal()" aria-label="閉じる">✕</button>
             </div>
 
-            <!-- ⚡ 1タップ即記録モード ⇔ ☑️ まとめて選択モード 切替トグル (Phase 2 Task 1) -->
+            <!-- ⚡ 1タップ ⇔ ☑️ まとめて 切替トグル (Phase 2 Task 1) -->
             <div class="chore-mode-toggle-bar">
                 <button type="button" id="mode-btn-instant" class="chore-mode-btn active" onclick="setChoreRecordMode('instant')">
-                    ⚡ 1タップ即記録モード
+                    ⚡ 1タップ
                 </button>
                 <button type="button" id="mode-btn-batch" class="chore-mode-btn" onclick="setChoreRecordMode('batch')">
-                    ☑️ まとめて選択モード
+                    ☑️ まとめて
                 </button>
             </div>
             <p id="chore-mode-desc" class="spell-desc" style="margin-bottom: 0.6rem;">⚡ 完了した家事をタップしよう！（1タップで即座に記録できます）</p>
@@ -576,7 +636,7 @@
                 </div>
             </div>
 
-            <!-- ☑️ まとめて選択モード時の下部固定「✨ まとめて奉納する！」バー -->
+            <!-- ☑️ まとめて時の下部固定「✨ まとめて奉納する！」バー -->
             <div id="batch-submit-bar" class="batch-submit-sticky-bar hidden">
                 <div class="batch-submit-actions">
                     <button type="button" id="btn-batch-submit" class="btn-batch-submit disabled" disabled onclick="submitBatchChores()">
@@ -731,6 +791,106 @@
 
     <!-- 4. Main Entrypoint -->
     <script src="script.js?v=3.0.0"></script>
+
+    <!-- 🏷️ 洗濯タグモチーフ試作: HUD表示同期（表示専用。既存表示の文字を読むだけで、状態は変更しない） -->
+    <script>
+    (function () {
+        function syncScaleHud() {
+            try {
+                var nameEl = document.getElementById('room-status-name');
+                var expEl = document.getElementById('room-status-exp');
+                var lvEl = document.getElementById('scale-hud-lv');
+                var hudName = document.getElementById('scale-hud-name');
+                var hudExp = document.getElementById('scale-hud-exp-text');
+                var fill = document.getElementById('scale-exp-fill');
+                if (nameEl && lvEl && hudName) {
+                    var nameText = (nameEl.textContent || '').replace(/\s+/g, ' ').trim();
+                    var lvMatch = nameText.match(/LV\.(\d+)/i);
+                    if (lvMatch) lvEl.textContent = lvMatch[1];
+                    var cleanName = nameText.replace(/^✅\s*/, '').replace(/\(LV\.\d+\)/i, '')
+                        .replace(/\[改名\]/g, '').replace(/\[🥚そだてなおす\]/g, '')
+                        .replace(/\[[^\]]*\]/g, '').trim();
+                    if (cleanName) hudName.textContent = cleanName;
+                }
+                if (expEl && hudExp && fill) {
+                    var expText = (expEl.textContent || '').trim();
+                    var m = expText.match(/(\d[\d,]*)\s*\/\s*(\d[\d,]*)/);
+                    if (m) {
+                        var cur = parseInt(m[1].replace(/,/g, ''), 10);
+                        var next = parseInt(m[2].replace(/,/g, ''), 10);
+                        hudExp.textContent = 'EXP ' + cur + ' / ' + next;
+                        var pct = next > 0 ? Math.max(0, Math.min(100, (cur / next) * 100)) : 0;
+                        fill.style.width = pct + '%';
+                    } else if (expText) {
+                        hudExp.textContent = expText;
+                    }
+                }
+                var artifact = document.getElementById('artifact-count-val');
+                var hudArtifact = document.getElementById('scale-hud-artifact');
+                if (artifact && hudArtifact) hudArtifact.textContent = artifact.textContent;
+                [['side-quest-badge', 'scale-badge-quest'], ['side-snack-badge', 'scale-badge-snack']].forEach(function (pair) {
+                    var from = document.getElementById(pair[0]);
+                    var to = document.getElementById(pair[1]);
+                    if (from && to) to.classList.toggle('hidden', from.classList.contains('hidden'));
+                });
+            } catch (e) { /* 表示同期の失敗で本体を止めない */ }
+        }
+        document.addEventListener('DOMContentLoaded', syncScaleHud);
+        setInterval(syncScaleHud, 1000);
+        syncScaleHud();
+    })();
+    </script>
+
+    <!-- 🕐 時間帯テーマ（表示専用。既存の部屋照明と同じ区分: 朝5-11/昼11-17/夕17-20/夜20-5。?theme=night で固定可） -->
+    <script>
+    (function () {
+        var PHASES = ['morning', 'day', 'evening', 'night'];
+        function phaseForHour(h) {
+            if (h >= 5 && h < 11) return 'morning';
+            if (h >= 11 && h < 17) return 'day';
+            if (h >= 17 && h < 20) return 'evening';
+            return 'night';
+        }
+        window.__kjPhaseForHour = phaseForHour;
+        function override() {
+            try {
+                var q = new URLSearchParams(location.search).get('theme');
+                if (PHASES.indexOf(q) >= 0) return q;
+                var saved = localStorage.getItem('kj-phase-override');
+                if (PHASES.indexOf(saved) >= 0) return saved;
+            } catch (e) {}
+            return null;
+        }
+        function apply() {
+            var ov = override();
+            var phase = ov || phaseForHour(new Date().getHours());
+            document.body.setAttribute('data-kj-phase', phase);
+            var active = ov || 'auto';
+            document.querySelectorAll('[data-kj-phase-btn]').forEach(function (b) {
+                b.classList.toggle('is-active', b.getAttribute('data-kj-phase-btn') === active);
+            });
+            return phase;
+        }
+        window.__kjSetPhaseOverride = function (v) {
+            try {
+                if (v === 'auto') localStorage.removeItem('kj-phase-override');
+                else if (PHASES.indexOf(v) >= 0) localStorage.setItem('kj-phase-override', v);
+            } catch (e) {}
+            apply();
+        };
+        window.__kjApplyPhase = apply;
+        window.__kjSetRoomFade = function (v) {
+            var el = document.getElementById('kj-room-fade-night');
+            if (!el) return null;
+            if (v === null || v === undefined) { el.style.animation = ''; el.style.opacity = ''; }
+            else { el.style.animation = 'none'; el.style.opacity = String(v); }
+            return getComputedStyle(el).opacity;
+        };
+        document.addEventListener('DOMContentLoaded', apply);
+        setInterval(apply, 60000);
+        apply();
+    })();
+    </script>
 </body>
 
 </html>
