@@ -3821,3 +3821,291 @@ body.env-gameboy .tamagotchi-room {
 }
 
 
+
+/* ==========================================================================
+   ✨ ソシャゲ風ビジュアル上書きレイヤー (visual/soshage-style 試作)
+   --------------------------------------------------------------------------
+   ・仕組み（JS / HTML構造 / id・class名）には一切触れず、見た目だけを
+     上書きするレイヤー。既存ルールは削除せず、このブロックを消せば
+     元のレトロ調にそのまま戻る。
+   ・方針: 深い紫〜紺のグラデーション背景、金のアクセント、つやのある
+     立体ボタン、丸みのあるカード枠、バッジの光沢。
+   ・読みやすさ優先: 背景は静かに、文字色は統一（属性色は枠と小さな
+     アクセントだけに絞る）、ボタンは端に張り付かせない余白を確保。
+   ========================================================================== */
+
+:root {
+    --soshage-gold: #ffd34d;
+    --soshage-gold-deep: #c98f12;
+    --soshage-ink: #fff7e6;
+    --soshage-panel: #2e2a6b;
+    --soshage-panel-2: #211d52;
+    --soshage-line: rgba(255, 215, 106, 0.55);
+}
+
+/* ---- 背景: 静かな深紫グラデーション＋ほのかな光（文字の邪魔をしない） ---- */
+body {
+    background:
+        radial-gradient(700px 420px at 90% -5%, rgba(255,94,138,.28), rgba(255,94,138,0) 60%),
+        radial-gradient(800px 500px at -10% 25%, rgba(63,214,255,.22), rgba(63,214,255,0) 55%),
+        radial-gradient(600px 600px at 50% 110%, rgba(255,211,77,.14), rgba(255,211,77,0) 60%),
+        linear-gradient(180deg, #171236 0%, #241a52 55%, #171236 100%) !important;
+    background-attachment: fixed !important;
+    color: var(--soshage-ink) !important;
+    padding: 1rem 0.9rem 2.5rem !important;
+}
+.container { max-width: 620px; }
+
+/* ---- タイトル: 金グラデーション文字＋影 ---- */
+.title {
+    background: linear-gradient(180deg, #fff3c4 0%, var(--soshage-gold) 55%, var(--soshage-gold-deep) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: var(--soshage-gold) !important;
+    filter: drop-shadow(0 2px 0 rgba(90, 52, 0, 0.65)) drop-shadow(0 4px 10px rgba(0,0,0,0.45));
+    letter-spacing: 0.02em;
+}
+.subtitle { color: #cfc4f2 !important; }
+.section-title, .card-title, .setup-section-title, .spell-title, .ending-title {
+    color: var(--soshage-gold) !important;
+    text-shadow: 0 1px 0 rgba(90,52,0,0.8), 0 2px 6px rgba(0,0,0,0.5);
+}
+
+/* ---- カード類: 丸みのある金縁パネル ---- */
+.card, .chore-addition-card, .completed-card, .share-card, .setup-card,
+.spell-content, .ending-content, .companion-status-card, .quick-add-section,
+.settings-scroll-area, .dialogue-box, .speech-bubble, .cutin-box,
+.bounty-card, .achievement-card, .shop-pickup-card, .merchant-offer-card,
+.set-pack-card, .snack-item-card, .legendary-companion-card {
+    background: linear-gradient(180deg, var(--soshage-panel) 0%, var(--soshage-panel-2) 100%) !important;
+    border: 2px solid var(--soshage-line) !important;
+    border-radius: 18px !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.14),
+        0 10px 24px rgba(0,0,0,0.45) !important;
+    color: var(--soshage-ink) !important;
+}
+.companion-status-card { border-radius: 999px !important; }
+.speech-bubble { border-radius: 16px !important; }
+
+/* ---- ボタン共通: つやのある立体ボタン（押すと沈む） ---- */
+button, .btn {
+    border-radius: 14px !important;
+    border: 2px solid rgba(255, 215, 106, 0.65) !important;
+    background: linear-gradient(180deg, #ff8fb0 0%, #ff5e8a 55%, #e83a6e 100%) !important;
+    color: #fff !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.35),
+        inset 0 -3px 0 rgba(0,0,0,0.25),
+        0 5px 0 #b82a52,
+        0 8px 16px rgba(0,0,0,0.4) !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+    transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease !important;
+}
+button:hover, .btn:hover {
+    transform: translateY(-1px) !important;
+    filter: brightness(1.1);
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.4),
+        inset 0 -3px 0 rgba(0,0,0,0.25),
+        0 6px 0 rgba(20, 10, 50, 0.9),
+        0 10px 20px rgba(0,0,0,0.45) !important;
+}
+button:active, .btn:active {
+    transform: translateY(3px) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.25),
+        inset 0 -1px 0 rgba(0,0,0,0.25),
+        0 2px 0 rgba(20, 10, 50, 0.9),
+        0 4px 8px rgba(0,0,0,0.4) !important;
+}
+button:disabled, .btn:disabled, button.disabled, .btn.disabled {
+    filter: grayscale(0.7) brightness(0.75);
+}
+
+/* 主役ボタン（記録・確定系）は金グラデーションで一段目立たせる */
+.btn-batch-submit, .setup-btn-submit, .btn-spell-cast, .btn-ending-close {
+    background: linear-gradient(180deg, #ffe9a3 0%, var(--soshage-gold) 45%, var(--soshage-gold-deep) 100%) !important;
+    border-color: #fff2c4 !important;
+    color: #5a3400 !important;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.6);
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.8),
+        inset 0 -3px 0 rgba(146, 90, 0, 0.45),
+        0 5px 0 rgba(110, 66, 0, 0.95),
+        0 8px 18px rgba(232, 168, 28, 0.35) !important;
+}
+.btn-batch-submit:active, .setup-btn-submit:active,
+.btn-spell-cast:active, .btn-ending-close:active {
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.7),
+        0 2px 0 rgba(110, 66, 0, 0.95),
+        0 4px 10px rgba(232, 168, 28, 0.3) !important;
+}
+.btn-spell-cancel, .btn-reset-light, .btn-reset-full, .btn-undo {
+    background: linear-gradient(180deg, #4a4468 0%, #322c4e 100%) !important;
+    border-color: rgba(255,255,255,0.35) !important;
+}
+
+/* ---- 家事ボタン: クエストカード風。文字色は統一し、属性は枠色だけ ---- */
+.quick-add-buttons { gap: 0.85rem !important; padding: 0.15rem; }
+.quick-add-btn {
+    background: linear-gradient(180deg, #3b2a78 0%, #2a1c5c 100%) !important;
+    color: var(--soshage-ink) !important;
+    border: 2px solid rgba(255, 215, 106, 0.5) !important;
+    border-radius: 16px !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.22),
+        inset 0 -3px 0 rgba(0,0,0,0.3),
+        0 5px 0 rgba(16, 8, 42, 0.95),
+        0 8px 16px rgba(0,0,0,0.4) !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+}
+.quick-add-btn:hover:not(.done) {
+    background: linear-gradient(180deg, #4a3594 0%, #352270 100%) !important;
+    color: #fff !important;
+    transform: translateY(-1px) !important;
+}
+.quick-add-btn:active:not(.done) { transform: translateY(3px) !important; }
+.quick-add-btn.attr-fire  { border-color: #ff7a6b !important; color: var(--soshage-ink) !important; }
+.quick-add-btn.attr-water { border-color: #5cc8ff !important; color: var(--soshage-ink) !important; }
+.quick-add-btn.attr-wind  { border-color: #6bf2a8 !important; color: var(--soshage-ink) !important; }
+.quick-add-btn.attr-earth { border-color: #e0a458 !important; color: var(--soshage-ink) !important; }
+.quick-add-btn.attr-fire:hover:not(.done)  { background: linear-gradient(180deg, #6e2b3a 0%, #4c1c30 100%) !important; }
+.quick-add-btn.attr-water:hover:not(.done) { background: linear-gradient(180deg, #1f4d78 0%, #173a63 100%) !important; }
+.quick-add-btn.attr-wind:hover:not(.done)  { background: linear-gradient(180deg, #1f5c44 0%, #16452f 100%) !important; }
+.quick-add-btn.attr-earth:hover:not(.done) { background: linear-gradient(180deg, #6b4423 0%, #4c2f16 100%) !important; }
+.quick-add-btn.done, .quick-add-btn:disabled {
+    background: linear-gradient(180deg, #2c2745 0%, #1e1a33 100%) !important;
+    color: #8f88b3 !important;
+    border-color: rgba(255,255,255,0.18) !important;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.5) !important;
+    transform: none !important;
+}
+.quick-add-btn.batch-selected {
+    border-color: var(--soshage-gold) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.3),
+        0 0 0 2px rgba(255, 215, 106, 0.35),
+        0 0 18px rgba(255, 215, 106, 0.45),
+        0 5px 0 rgba(16, 8, 42, 0.95) !important;
+}
+.group-label { color: #d9ceff !important; letter-spacing: 0.04em; }
+
+/* ---- 部屋まわり: 金縁の額縁＋サイドボタンは丸いアイコンボタン風 ---- */
+.tamagotchi-room {
+    border: 3px solid var(--soshage-line) !important;
+    border-radius: 22px !important;
+    box-shadow:
+        inset 0 0 0 2px rgba(20, 12, 48, 0.9),
+        0 14px 32px rgba(0,0,0,0.55) !important;
+}
+.side-action-btn {
+    background: linear-gradient(180deg, #453184 0%, #2c1e63 100%) !important;
+    border: 2px solid rgba(255, 215, 106, 0.6) !important;
+    border-radius: 16px !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.3),
+        0 4px 0 rgba(16, 8, 42, 0.95),
+        0 7px 14px rgba(0,0,0,0.45) !important;
+}
+.side-action-btn:hover { transform: translateY(-1px) scale(1.03) !important; filter: brightness(1.12); }
+.side-action-btn:active { transform: translateY(2px) scale(0.97) !important; }
+.side-btn-label { color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,0.7); }
+.side-add-btn {
+    background: linear-gradient(180deg, #ffe9a3 0%, var(--soshage-gold) 50%, var(--soshage-gold-deep) 100%) !important;
+    border-color: #fff2c4 !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.85),
+        0 4px 0 rgba(110, 66, 0, 0.95),
+        0 0 18px rgba(255, 215, 106, 0.55) !important;
+}
+.side-add-btn .side-btn-label { color: #5a3400 !important; text-shadow: none; }
+.side-btn-badge {
+    background: linear-gradient(180deg, #ff8a7a, #e83a2e) !important;
+    border: 2px solid #fff !important;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+}
+.room-status-badge, .title-tag-badge {
+    background: linear-gradient(180deg, #ffe9a3, var(--soshage-gold-deep)) !important;
+    color: #5a3400 !important;
+    border: 1.5px solid #fff2c4 !important;
+    border-radius: 999px !important;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+}
+
+/* ---- バナー・バッジ類: イベントバナー風の光沢 ---- */
+.lucky-chore-badge, .hall-blessing-banner {
+    background: linear-gradient(90deg, #8a4b00 0%, var(--soshage-gold-deep) 25%, #ffe9a3 50%, var(--soshage-gold-deep) 75%, #8a4b00 100%) !important;
+    color: #4a2a00 !important;
+    border: 2px solid #fff2c4 !important;
+    border-radius: 999px !important;
+    box-shadow: 0 4px 0 rgba(110,66,0,0.9), 0 8px 20px rgba(232,168,28,0.4) !important;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.55);
+}
+.bounty-exp-badge, .set-pack-exp-badge, .fuzzy-btn-exp, .chore-item-completed-tag {
+    background: linear-gradient(180deg, #8b5cf6, #6d28d9) !important;
+    color: #fff !important;
+    border: 1.5px solid rgba(255,255,255,0.55) !important;
+    border-radius: 999px !important;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+}
+.tag-other { background: linear-gradient(180deg, #10b981, #047857) !important; }
+.companion-level { color: var(--soshage-gold) !important; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+
+/* ---- 完了履歴: クエストクリアカード風（属性は左の帯だけ） ---- */
+.chore-item-completed {
+    background: linear-gradient(180deg, rgba(44,34,92,0.95), rgba(28,20,64,0.95)) !important;
+    border: 2px solid rgba(255,255,255,0.16) !important;
+    border-left: 8px solid #8f88b3 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.4) !important;
+    color: var(--soshage-ink) !important;
+}
+.chore-item-completed.attr-fire  { border-left-color: #ff7a6b !important; }
+.chore-item-completed.attr-water { border-left-color: #5cc8ff !important; }
+.chore-item-completed.attr-wind  { border-left-color: #6bf2a8 !important; }
+.chore-item-completed.attr-earth { border-left-color: #e0a458 !important; }
+.chore-item-completed-name { color: #fff !important; }
+.chore-item-completed-time { color: #bdb2e8 !important; }
+
+/* ---- 入力欄: 暗い窪み＋金フォーカス ---- */
+input, select, textarea, .spell-input {
+    background: rgba(12, 8, 30, 0.9) !important;
+    color: var(--soshage-ink) !important;
+    border: 2px solid rgba(255,255,255,0.25) !important;
+    border-radius: 12px !important;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.55) !important;
+}
+input:focus, select:focus, textarea:focus, .spell-input:focus {
+    border-color: var(--soshage-gold) !important;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.55), 0 0 0 3px rgba(255,215,106,0.3) !important;
+    outline: none !important;
+}
+.setup-btn-select.active {
+    background: linear-gradient(180deg, #ffe9a3, var(--soshage-gold-deep)) !important;
+    color: #5a3400 !important;
+    border-color: #fff2c4 !important;
+    text-shadow: none;
+}
+
+/* ---- モーダル・トースト・カットイン ---- */
+.spell-overlay, .ending-overlay {
+    background: radial-gradient(circle at center, rgba(36,21,71,0.88) 0%, rgba(8,5,20,0.96) 100%) !important;
+}
+.global-toast-item, .fortune-toast {
+    background: linear-gradient(180deg, #453184, #2c1e63) !important;
+    border: 2px solid var(--soshage-line) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.55) !important;
+    color: #fff !important;
+}
+.artifact-indicator, .btn-force-refresh {
+    border-radius: 999px !important;
+    border: 1.5px solid rgba(255,215,106,0.5) !important;
+    background: rgba(24,18,52,0.9) !important;
+    color: #e9e2ff !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45) !important;
+}
+.footer { color: #9a8fc7 !important; }
