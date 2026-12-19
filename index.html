@@ -98,7 +98,7 @@
         <div class="app-wrapper">
             
 
-            <!-- 🐉 鱗モチーフ試作: 細いHUD（表示専用。値は既存表示から読み取る） -->
+            <!-- 🏷️ 洗濯タグモチーフ試作: 細いHUD（表示専用。値は既存表示から読み取る） -->
             <div class="scale-hud" aria-label="カジゴンのステータス">
                 <button type="button" class="scale-hud-medallion" onclick="openRenameCompanionModal()" title="改名する">
                     <span class="scale-hud-lv-label">LV</span>
@@ -118,6 +118,8 @@
 
             <!-- 🏡 全体がカジゴンの暮らす部屋（たまごっち・ポケスリ風フルスクリーンルーム） -->
             <div id="tamagotchi-room-container" class="tamagotchi-room">
+                <!-- 🌋 背景2枚クロスフェード（表示専用） -->
+                <div class="kj-room-fade" aria-hidden="true"><div class="kj-room-fade-day"></div><div class="kj-room-fade-night" id="kj-room-fade-night"></div></div>
                 
                 <!-- 部屋の上部インテリア（星空の窓 & あたたかいランプ） -->
                 <div class="room-decor-top">
@@ -249,13 +251,13 @@
             <div id="bounty-quest-widget" style="display:none;"></div>
 
 
-            <!-- 🐉 鱗モチーフ試作: 別格の主ボタン（既存の家事記録モーダルを開くだけ） -->
+            <!-- 🏷️ 洗濯タグモチーフ試作: 別格の主ボタン（既存の家事記録モーダルを開くだけ） -->
             <button type="button" class="scale-cta" onclick="openChoreSelectModal()">
                 <span class="scale-cta-main">🔨 家事きろく</span>
-                <span class="scale-cta-sub">やった家事を鱗に刻む</span>
+                <span class="scale-cta-sub">やった家事にタグをつける</span>
             </button>
 
-            <!-- 🐉 鱗モチーフ試作: 脇役機能のシート（既存モーダルを開くだけ） -->
+            <!-- 🏷️ 洗濯タグモチーフ試作: 脇役機能のシート（既存モーダルを開くだけ） -->
             <div id="scale-sheet" class="scale-sheet hidden" aria-label="その他のメニュー">
                 <div class="scale-sheet-title">あそぶ・その他</div>
                 <div class="scale-sheet-grid">
@@ -269,9 +271,16 @@
                     <button type="button" class="scale-sheet-btn" onclick="document.getElementById('scale-sheet').classList.add('hidden'); forceReloadApp();">🔄 最新版へ更新</button>
                     <button type="button" class="scale-sheet-btn" onclick="document.getElementById('scale-sheet').classList.add('hidden'); openSpellModal();">💾 データを復旧する</button>
                 </div>
+                <div class="kj-phase-row" aria-label="時間帯テーマ">
+                    <button type="button" class="kj-phase-btn" data-kj-phase-btn="auto" onclick="window.__kjSetPhaseOverride('auto')">🕐 自動</button>
+                    <button type="button" class="kj-phase-btn" data-kj-phase-btn="morning" onclick="window.__kjSetPhaseOverride('morning')">🌅 朝</button>
+                    <button type="button" class="kj-phase-btn" data-kj-phase-btn="day" onclick="window.__kjSetPhaseOverride('day')">☀️ 昼</button>
+                    <button type="button" class="kj-phase-btn" data-kj-phase-btn="evening" onclick="window.__kjSetPhaseOverride('evening')">🌇 夕</button>
+                    <button type="button" class="kj-phase-btn" data-kj-phase-btn="night" onclick="window.__kjSetPhaseOverride('night')">🌙 夜</button>
+                </div>
             </div>
 
-            <!-- 🐉 鱗モチーフ試作: 下部タブ（既存モーダルを開くだけ） -->
+            <!-- 🏷️ 洗濯タグモチーフ試作: 下部タブ（既存モーダルを開くだけ） -->
             <nav class="scale-tabbar" aria-label="メインメニュー">
                 <button type="button" class="scale-tab is-active" onclick="window.scrollTo({top:0,behavior:'smooth'});"><span class="scale-tab-icon">🏠</span><span>部屋</span></button>
                 <button type="button" class="scale-tab" onclick="openBookModal();"><span class="scale-tab-icon">📖</span><span>図鑑</span></button>
@@ -783,7 +792,7 @@
     <!-- 4. Main Entrypoint -->
     <script src="script.js?v=3.0.0"></script>
 
-    <!-- 🐉 鱗モチーフ試作: HUD表示同期（表示専用。既存表示の文字を読むだけで、状態は変更しない） -->
+    <!-- 🏷️ 洗濯タグモチーフ試作: HUD表示同期（表示専用。既存表示の文字を読むだけで、状態は変更しない） -->
     <script>
     (function () {
         function syncScaleHud() {
@@ -829,6 +838,57 @@
         document.addEventListener('DOMContentLoaded', syncScaleHud);
         setInterval(syncScaleHud, 1000);
         syncScaleHud();
+    })();
+    </script>
+
+    <!-- 🕐 時間帯テーマ（表示専用。既存の部屋照明と同じ区分: 朝5-11/昼11-17/夕17-20/夜20-5。?theme=night で固定可） -->
+    <script>
+    (function () {
+        var PHASES = ['morning', 'day', 'evening', 'night'];
+        function phaseForHour(h) {
+            if (h >= 5 && h < 11) return 'morning';
+            if (h >= 11 && h < 17) return 'day';
+            if (h >= 17 && h < 20) return 'evening';
+            return 'night';
+        }
+        window.__kjPhaseForHour = phaseForHour;
+        function override() {
+            try {
+                var q = new URLSearchParams(location.search).get('theme');
+                if (PHASES.indexOf(q) >= 0) return q;
+                var saved = localStorage.getItem('kj-phase-override');
+                if (PHASES.indexOf(saved) >= 0) return saved;
+            } catch (e) {}
+            return null;
+        }
+        function apply() {
+            var ov = override();
+            var phase = ov || phaseForHour(new Date().getHours());
+            document.body.setAttribute('data-kj-phase', phase);
+            var active = ov || 'auto';
+            document.querySelectorAll('[data-kj-phase-btn]').forEach(function (b) {
+                b.classList.toggle('is-active', b.getAttribute('data-kj-phase-btn') === active);
+            });
+            return phase;
+        }
+        window.__kjSetPhaseOverride = function (v) {
+            try {
+                if (v === 'auto') localStorage.removeItem('kj-phase-override');
+                else if (PHASES.indexOf(v) >= 0) localStorage.setItem('kj-phase-override', v);
+            } catch (e) {}
+            apply();
+        };
+        window.__kjApplyPhase = apply;
+        window.__kjSetRoomFade = function (v) {
+            var el = document.getElementById('kj-room-fade-night');
+            if (!el) return null;
+            if (v === null || v === undefined) { el.style.animation = ''; el.style.opacity = ''; }
+            else { el.style.animation = 'none'; el.style.opacity = String(v); }
+            return getComputedStyle(el).opacity;
+        };
+        document.addEventListener('DOMContentLoaded', apply);
+        setInterval(apply, 60000);
+        apply();
     })();
     </script>
 </body>
